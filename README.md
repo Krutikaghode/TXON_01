@@ -6,7 +6,7 @@ It works with two providers:
 
 | Provider | Flag | Key | Default model |
 |---|---|---|---|
-| Hugging Face Inference API (free tier, default) | `--provider huggingface` | `HF_TOKEN` | `Qwen/Qwen2.5-7B-Instruct` |
+| Hugging Face Inference Providers (free monthly credit, default) | `--provider huggingface` | `HF_TOKEN` | `openai/gpt-oss-20b` |
 | OpenAI | `--provider openai` | `OPENAI_API_KEY` | `gpt-4o-mini` |
 
 ## Example
@@ -24,7 +24,7 @@ KEY TAKEAWAYS
   • Cheaper batteries let manufacturers lower prices on entry-level cars.
   • Further growth depends on affordable models and reliable highway charging.
 
-(provider: huggingface, model: Qwen/Qwen2.5-7B-Instruct)
+(provider: huggingface, model: openai/gpt-oss-20b)
 ```
 
 _The exact wording will vary between runs and models._
@@ -44,7 +44,7 @@ cp .env.example .env
 
 Then put your key in `.env`:
 
-- **Hugging Face:** create a free token at <https://huggingface.co/settings/tokens> (a fine-grained token with the "Make calls to Inference Providers" permission) and set `HF_TOKEN`.
+- **Hugging Face:** go to <https://huggingface.co/settings/tokens>, click **Create new token**, choose **Fine-grained**, tick **Make calls to Inference Providers**, and set the token as `HF_TOKEN`. A plain **Read** token is not enough and fails with `403 Forbidden`.
 - **OpenAI:** create a key at <https://platform.openai.com/api-keys> and set `OPENAI_API_KEY`.
 
 `.env` is in `.gitignore`, so your keys stay on your machine.
@@ -67,8 +67,12 @@ summarize -t "Your short article goes here..."
 # Use OpenAI instead
 summarize -f examples/sample_article.txt --provider openai
 
-# Pick another model
-summarize -f examples/sample_article.txt -m meta-llama/Llama-3.1-8B-Instruct
+# Pick another Hugging Face model (or set HF_MODEL in .env)
+summarize -f examples/sample_article.txt -m openai/gpt-oss-120b
+
+# Let the Hugging Face router pick the fastest or cheapest provider, or name one
+summarize -f examples/sample_article.txt -m openai/gpt-oss-20b:cheapest
+summarize -f examples/sample_article.txt -m openai/gpt-oss-20b:groq
 
 # Save to a file (format from the extension: .txt, .md or .json)
 summarize -f examples/sample_article.txt -o output/summary.md
@@ -128,9 +132,24 @@ ruff check . && ruff format --check .
 
 CI runs lint and tests on Python 3.10 to 3.13 for every push to `main` and every pull request.
 
+## Hugging Face models and providers
+
+Hugging Face does not run most models itself. Requests go through its router to an inference provider (Groq, Together, Cerebras, Fireworks and others), and a model only works if one of the providers you have enabled serves it.
+
+- Choose which providers you allow, and their order, at <https://huggingface.co/settings/inference-providers>.
+- To see which providers serve a model, open the model page on huggingface.co and look at the **Inference Providers** panel.
+- Add a suffix to the model name to control routing: `:fastest` (default), `:cheapest`, or a provider name such as `:groq` or `:together`.
+- Some models (for example the Llama family) are gated: accept the license on the model page before using them.
+
 ## Troubleshooting
 
-- **`No API key for huggingface`**: set `HF_TOKEN` in `.env`, or switch with `--provider openai`.
-- **`Hugging Face request failed: ... 401/403`**: the token is missing the Inference Providers permission.
-- **`Hugging Face request failed: ... 404` or model not supported**: the model is not served by any inference provider right now. Try another one with `-m`.
-- **`Expected 3 takeaways but found N`**: the model ignored the format twice. Try again or use a stronger model.
+The tool prints a hint under the error for the common Hugging Face problems.
+
+| Error | Cause | Fix |
+|---|---|---|
+| `No API key for huggingface` | `HF_TOKEN` not set | Add it to `.env`, or use `--provider openai` |
+| `403 Forbidden ... does not have sufficient permissions to call Inference Providers` | Token is a "Read" token | Create a fine-grained token with **Make calls to Inference Providers** |
+| `401 Unauthorized` | Token is wrong or revoked | Create a new token |
+| `model_not_supported ... not supported by any provider you have enabled` | None of your enabled providers serve that model | Pick another model with `-m` / `HF_MODEL`, or enable more providers in the settings page above |
+| `402 Payment Required` | Free monthly credit used up | Wait for the reset or use `--provider openai` |
+| `Expected 3 takeaways but found N` | The model ignored the format twice | Run again or use a stronger model |

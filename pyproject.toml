@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "text-summarizer"
+version = "0.1.0"
+description = "Summarize short articles into a brief summary and 3 bullet-point takeaways using OpenAI or Hugging Face."
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [{ name = "Krutika Ghode" }]
+dependencies = [
+    "openai>=1.40",
+    "huggingface_hub>=0.25",
+    "python-dotenv>=1.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "pytest-cov>=5", "ruff>=0.6"]
+
+[project.scripts]
+summarize = "text_summarizer.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.ruff]
+line-length = 110
+target-version = "py310"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]

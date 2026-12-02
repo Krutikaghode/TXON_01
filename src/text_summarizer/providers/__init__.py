@@ -4,10 +4,12 @@ from __future__ import annotations
 
 from text_summarizer.providers.base import Provider, ProviderError
 from text_summarizer.providers.huggingface import HuggingFaceProvider
+from text_summarizer.providers.local import LocalProvider
 from text_summarizer.providers.openai_provider import OpenAIProvider
 
 PROVIDERS: dict[str, type[Provider]] = {
     HuggingFaceProvider.name: HuggingFaceProvider,
+    LocalProvider.name: LocalProvider,
     OpenAIProvider.name: OpenAIProvider,
 }
 
@@ -28,6 +30,7 @@ __all__ = [
     "DEFAULT_PROVIDER",
     "PROVIDERS",
     "HuggingFaceProvider",
+    "LocalProvider",
     "OpenAIProvider",
     "Provider",
     "ProviderError",

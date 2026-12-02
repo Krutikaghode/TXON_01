@@ -73,6 +73,6 @@ def _hint_for(exc: Exception, model: str) -> str:
     if status == 402 or "402" in message or "exceeded your monthly included credits" in message:
         return (
             "\n\nHint: your free Inference Providers credit for this month is used up. "
-            "Wait for it to reset, or use --provider openai."
+            "Wait for it to reset, or use --provider local (no token) or --provider openai."
         )
     return ""

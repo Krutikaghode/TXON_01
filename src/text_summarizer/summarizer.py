@@ -24,7 +24,8 @@ def summarize(text: str, provider: Provider, retries: int = 1) -> Summary:
 
     messages = build_messages(text)
     last_error: ParseError | None = None
-    for _ in range(retries + 1):
+    attempts = retries + 1 if provider.retry_on_bad_format else 1
+    for _ in range(attempts):
         raw = provider.complete(messages)
         try:
             return parse_response(raw, provider=provider.name, model=provider.model)
